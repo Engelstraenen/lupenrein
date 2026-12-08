@@ -10,7 +10,7 @@ Start: python3 tools/assets.py
 import json, os, glob, hashlib
 import numpy as np
 from PIL import Image, ImageFilter
-SHARP = 's1'  # Nachschärfen (Masterfile V2.65): UnsharpMask(1.6, 70, 2) nach dem Verkleinern
+SHARP = 's1m2560'  # m2560 (07.12.2026): Handy-Querformat 2560 px statt 1800, sonst matschig bei cover im Hochformat (mobil_check); Nachschärfen (Masterfile V2.65): UnsharpMask(1.6, 70, 2) nach dem Verkleinern
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "assets-roh", "4k")
@@ -67,7 +67,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*"))):
         files.append("ring-ar.png")
     else:
         ratio = W / H
-        dw, mw = (3840, 1800) if ratio > 1.2 else (2048, 1200) if ratio > .9 else (1400, 900)
+        dw, mw = (3840, 2560) if ratio > 1.2 else (2048, 1200) if ratio > .9 else (1400, 900)
         d = webp(im, base + ".webp", dw)
         m = webp(im, base + "-m.webp", mw, 80)
         entry[base] = {"w": d[0], "h": d[1], "m": 1, "v": v, "src": [W, H]}
@@ -79,10 +79,8 @@ for f in sorted(glob.glob(os.path.join(RAW, "*"))):
 json.dump(cache, open(CACHE, "w"))
 vid = {}
 import subprocess
-for f in sorted(glob.glob(os.path.join(ROOT, "site", "assets", "vid", "LRV*.mp4"))):
-    b = os.path.basename(f)[:-4]
-    if b.endswith("-m"):
-        continue
+for f in sorted(glob.glob(os.path.join(ROOT, "site", "assets", "vid", "LRV*-d.mp4"))):  # web_video.py: <k>-d.mp4 / <k>-m.mp4
+    b = os.path.basename(f)[:-6]
     d = float(subprocess.run(["ffprobe", "-v", "quiet", "-show_entries", "format=duration", "-of", "csv=p=0", f], capture_output=True, text=True).stdout or 0)
     vid[b] = {"d": round(d, 3), "v": str(int(os.stat(f).st_mtime))[-6:]}
 with open(os.path.join(ROOT, "site", "assets", "js", "img.js"), "w") as fh:

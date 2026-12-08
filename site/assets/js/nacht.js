@@ -21,11 +21,15 @@ $$('img[data-n]', sec).forEach(im => { const id = im.dataset.n; if (IMG[id]) { i
 /* Filme (Scroll spult). Fehlt ein Film, übernimmt das Standbild. */
 const V = $$('video[data-v]', sec);
 const VID = window.VID || {};
-V.forEach((v, i) => { v.muted = true; v.playsInline = true; v.preload = 'auto'; const id = v.dataset.v, x = VID[id]; if (!x) return;
-  const lade = () => { if (v.getAttribute('src')) return; v.src = 'assets/vid/' + id + (mob() ? '-m' : '') + '.mp4?v=' + x.v; v.load(); v.addEventListener('loadeddata', () => v.classList.add('ok'), { once: true }); };
-  // Film 1 sofort, die weiteren erst beim ersten Scrollen (schneller erster Aufbau)
-  if (i === 0) lade(); else { const los = () => { removeEventListener('scroll', los); removeEventListener('touchstart', los); removeEventListener('wheel', los); lade(); };
-    addEventListener('scroll', los, { passive: true }); addEventListener('touchstart', los, { passive: true }); addEventListener('wheel', los, { passive: true }); if (scrollY > 0) los(); } });
+/* Laden erst kurz vor dem Kapitel und nacheinander, nie zwei Filme gleichzeitig (Masterfile V2.108) */
+const vq = V.filter(v => VID[v.dataset.v]);
+V.forEach(v => { v.muted = true; v.playsInline = true; v.preload = 'none'; });
+function nextFilm() { const v = vq.shift(); if (!v) return; const id = v.dataset.v;
+  v.addEventListener('loadeddata', () => { v.classList.add('ok'); nextFilm(); }, { once: true });
+  v.addEventListener('error', nextFilm, { once: true });
+  v.preload = 'auto'; v.src = 'assets/vid/' + id + (innerHeight > innerWidth ? '-m' : '-d') + '.mp4?v=' + VID[id].v; v.load(); }
+const vio = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { vio.disconnect(); nextFilm(); } }, { rootMargin: '150% 0px' });
+vio.observe(sec);
 
 /* Punkte in Bild-Anteilen (u, v): wohin die Kamera fährt (gemessen an den Fotos LRD*) */
 const PT = {
